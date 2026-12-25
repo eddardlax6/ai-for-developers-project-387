@@ -89,6 +89,7 @@ test("гость исправляет длинную тему, владелец 
 
   const topic = page.getByLabel("Тема встречи");
   await expect(topic).toHaveAccessibleDescription(/необязательно.*200/i);
+  await expect(topic).toHaveAccessibleDescription(/список встреч открыт.*не указывайте конфиденциальные данные/i);
   const prefix = `<b>План</b> ${id} `;
   const text = `${prefix}${"💬".repeat(200 - prefix.length)}`;
   const posts: string[] = [];
