@@ -14,6 +14,12 @@ type Field = (typeof FIELDS)[number];
 export type Guest = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
 
+function topicDetails(value: string) {
+  const topic = value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+  const remaining = MAX_TOPIC_LENGTH - Array.from(topic).length;
+  return { topic, remaining };
+}
+
 function validate(guest: Guest, remaining: number): FieldErrors {
   const errors: FieldErrors = {};
   if (guest.guestName.trim() === "") {
@@ -59,8 +65,7 @@ export function BookingForm({
   const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const topic = guest.topic.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
-  const remaining = MAX_TOPIC_LENGTH - Array.from(topic).length;
+  const { topic, remaining } = topicDetails(guest.topic);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,7 +148,9 @@ export function BookingForm({
         value={guest.topic}
         onChange={(value) => {
           onGuestChange({ ...guest, topic: value });
-          if (fieldErrors.topic) setFieldErrors({ ...fieldErrors, topic: undefined });
+          if (fieldErrors.topic && topicDetails(value).remaining >= 0) {
+            setFieldErrors({ ...fieldErrors, topic: undefined });
+          }
         }}
         error={fieldErrors.topic}
       />

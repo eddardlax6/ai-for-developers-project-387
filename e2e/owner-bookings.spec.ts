@@ -127,6 +127,9 @@ test("гость исправляет длинную тему, владелец 
   await expect(topic).toHaveAccessibleDescription(/список встреч открыт/i);
   await expect(excess).toBeVisible();
   await expect(topic).toHaveValue(`${text}!`);
+  await topic.fill(`${text}!!`);
+  await expect(page.getByText("Превышение лимита: 2", { exact: true })).toBeVisible();
+  await expect(topic).toHaveAttribute("aria-invalid", "true");
   expect(posts).toHaveLength(0);
 
   await topic.fill(`  \u0085${text}  `);
