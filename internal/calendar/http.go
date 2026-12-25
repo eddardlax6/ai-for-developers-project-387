@@ -46,7 +46,7 @@ func decodeStrict(w http.ResponseWriter, r *http.Request, limit int64, fields ma
 		}
 		delete(fields, name)
 	}
-	if token, err := decoder.Token(); err != nil || token != json.Delim('}') || len(fields) != 0 {
+	if token, err := decoder.Token(); err != nil || token != json.Delim('}') {
 		return errBodyOutsideContract
 	}
 	if decoder.Decode(new(json.RawMessage)) != io.EOF {

@@ -57,6 +57,7 @@ export function OwnerBookings() {
               <p className="guest">
                 {booking.guestName}, <a href={`mailto:${booking.guestEmail}`}>{booking.guestEmail}</a>
               </p>
+              {booking.topic && <p className="topic">Тема встречи — {booking.topic}</p>}
             </li>
           ))}
         </ul>

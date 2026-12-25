@@ -266,6 +266,8 @@ a:focus-visible { outline: 3px solid #92641f; outline-offset: 4px; }
 
 .owner-booking .guest { margin-top: 0.25rem; }
 
+.owner-booking .topic { overflow-wrap: anywhere; }
+
 /* Календарь слотов на странице выбора времени */
 .booking h2 {
   margin: 0;

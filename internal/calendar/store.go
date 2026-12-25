@@ -16,7 +16,7 @@ type MeetingType struct {
 	DurationMinutes int    `json:"durationMinutes"`
 }
 
-// Booking — запись гостя на интервал встречи. GuestEmail видит только владелец: в публичные ответы он не входит.
+// Booking — запись гостя на интервал встречи. Email и тема входят только в список владельца, доступный без авторизации.
 type Booking struct {
 	ID               string
 	MeetingTypeID    string
@@ -25,6 +25,7 @@ type Booking struct {
 	EndsAt           time.Time
 	GuestName        string
 	GuestEmail       string
+	Topic            string
 }
 
 /*

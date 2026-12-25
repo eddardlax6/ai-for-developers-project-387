@@ -67,6 +67,8 @@ model CreateBooking {
    * пробелы обрезаются. Ограничения длины нет — размер защищает только лимит тела запроса.
    */
   guestEmail: string;
+  /** До 200 кодовых точек Unicode после обрезки краевых пробелов. Пустая строка равнозначна отсутствию темы. */
+  topic?: string;
 }
 
 model BookingConfirmation {
@@ -82,6 +84,9 @@ model BookingConfirmation {
 
 model OwnerBooking extends BookingConfirmation {
   guestEmail: string;
+  /** Тема встречи без краевых пробелов. Пустую тему пропускаем. */
+  @maxLength(200)
+  topic?: string;
 }
 
 model FieldError {
