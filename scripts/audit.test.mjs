@@ -58,3 +58,13 @@ test("Учебная и реальная находки различаются, 
 test("Пустой вывод и упоминания не публикуются", () => {
   for (const text of ["", "@user"]) assert.throws(() => publish({}, text, assert.fail), /Некорректный вывод/);
 });
+
+test("Одинаковая находка у разных приложений получает отдельные задачи", async () => {
+  const { gh, issues } = tracker();
+  publish(await collect(origin, true, assert.fail), conclusion, gh);
+  const other = await collect("https://other.example", true, assert.fail);
+  publish(other, conclusion, gh);
+  publish(other, conclusion, gh);
+  assert.equal(issues.length, 3);
+  assert.match(issues[1].body, /issues\/3/);
+});
