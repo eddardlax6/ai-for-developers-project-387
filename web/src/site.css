@@ -1,0 +1,357 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #172f30;
+  background: #f3f5ef;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 4rem);
+}
+
+main {
+  width: min(100%, 56rem);
+  padding: clamp(2rem, 8vw, 6rem);
+  background: #fffef9;
+  border: 1px solid #d5ded3;
+  border-top: 0.5rem solid #216653;
+  border-radius: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  max-width: 13ch;
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 1.5rem 0 2.25rem;
+  max-width: 34ch;
+  color: #465e59;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.55;
+}
+
+a {
+  display: inline-block;
+  color: #175441;
+  text-underline-offset: 0.25em;
+  font-weight: 650;
+}
+
+.primary {
+  padding: 0.9rem 1.5rem;
+  color: white;
+  background: #216653;
+  border-radius: 0.65rem;
+  text-decoration: none;
+}
+
+.primary:hover { background: #164b3d; }
+a:focus-visible { outline: 3px solid #92641f; outline-offset: 4px; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+/* Каталог типов встреч */
+.meeting-types {
+  margin: 0 0 2.25rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+
+.meeting-type {
+  padding: 1.25rem 1.5rem;
+  background: #f3f7f2;
+  border: 1px solid #d5ded3;
+  border-radius: 1rem;
+}
+
+.meeting-type h2 {
+  margin: 0 0 0.5rem;
+  max-width: none;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.meeting-type p {
+  margin: 0;
+  max-width: none;
+  font-size: 1.05rem;
+}
+
+.meeting-type .duration {
+  margin-top: 0.75rem;
+  color: #175441;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.meeting-type .primary {
+  margin-top: 1rem;
+  padding: 0.6rem 1.1rem;
+}
+
+.error { color: #8a2b1e; }
+
+/* Поля форм — новый тип встречи на странице владельца и данные гостя на странице выбора времени */
+.meeting-type-form,
+.guest-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.meeting-type-form { margin: 1.5rem 0 2.25rem; }
+/* Форма гостя стоит под списком времён с его отступом снизу */
+.guest-form { margin: 0 0 2.25rem; }
+
+.meeting-type-form h2 {
+  margin: 0;
+  max-width: none;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.meeting-type-form .field,
+.guest-form .field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.meeting-type-form label,
+.guest-form label {
+  font-weight: 650;
+}
+
+.meeting-type-form input,
+.meeting-type-form textarea,
+.guest-form input {
+  font: inherit;
+  color: inherit;
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  border: 1px solid #a9bcb0;
+  border-radius: 0.6rem;
+}
+
+.meeting-type-form textarea { resize: vertical; }
+
+.meeting-type-form input:focus-visible,
+.meeting-type-form textarea:focus-visible,
+.guest-form input:focus-visible {
+  outline: 3px solid #92641f;
+  outline-offset: 2px;
+}
+
+.meeting-type-form [aria-invalid="true"],
+.guest-form [aria-invalid="true"] { border-color: #8a2b1e; }
+
+.meeting-type-form .hint,
+.meeting-type-form .field-error,
+.guest-form .field-error {
+  margin: 0;
+  max-width: none;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.meeting-type-form .hint { color: #465e59; }
+.meeting-type-form .field-error,
+.guest-form .field-error { color: #8a2b1e; font-weight: 650; }
+
+/* Кнопка формы гостя специфичнее .booking button — кнопок-времён календаря — чтобы остаться зелёной */
+.meeting-type-form button,
+.booking .guest-form button {
+  justify-self: start;
+  padding: 0.9rem 1.5rem;
+  font: inherit;
+  font-weight: 650;
+  color: white;
+  background: #216653;
+  border: 0;
+  border-radius: 0.65rem;
+  cursor: pointer;
+}
+
+.meeting-type-form button:hover,
+.booking .guest-form button:hover { background: #164b3d; }
+.meeting-type-form button:focus-visible,
+.booking .guest-form button:focus-visible { outline: 3px solid #92641f; outline-offset: 4px; }
+.meeting-type-form button:disabled,
+.booking .guest-form button:disabled { opacity: 0.6; cursor: wait; }
+
+.success {
+  display: block;
+  margin: 0 0 2.25rem;
+  max-width: none;
+  color: #175441;
+  font-weight: 650;
+}
+
+/* Предстоящие встречи на странице владельца */
+.owner-bookings { margin: 0 0 2.25rem; }
+
+.owner-bookings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.owner-bookings h2 {
+  margin: 0;
+  max-width: none;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.owner-bookings .empty,
+.owner-bookings .error[role="alert"] {
+  margin: 1.25rem 0 0;
+  max-width: none;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.owner-bookings-list {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+
+.owner-booking {
+  padding: 1.25rem 1.5rem;
+  background: #f3f7f2;
+  border: 1px solid #d5ded3;
+  border-radius: 1rem;
+}
+
+.owner-booking h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.owner-booking p {
+  margin: 0;
+  max-width: none;
+  font-size: 1.05rem;
+}
+
+.owner-booking .when {
+  color: #175441;
+  font-weight: 650;
+}
+
+.owner-booking .guest { margin-top: 0.25rem; }
+
+/* Календарь слотов на странице выбора времени */
+.booking h2 {
+  margin: 0;
+  max-width: none;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.booking .duration {
+  margin: 0.25rem 0 0;
+  color: #175441;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.booking .hint {
+  margin: 0.5rem 0 1.5rem;
+  max-width: none;
+  font-size: 0.95rem;
+}
+
+.booking fieldset {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.booking legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 650;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.booking output.empty {
+  display: block;
+  margin: 0;
+}
+
+.booking button,
+.owner-bookings-header button {
+  font: inherit;
+  color: inherit;
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  border: 1px solid #a9bcb0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.booking button:hover,
+.owner-bookings-header button:hover { border-color: #216653; }
+.booking button:focus-visible,
+.owner-bookings-header button:focus-visible { outline: 3px solid #92641f; outline-offset: 2px; }
+.owner-bookings-header button:disabled { opacity: 0.6; cursor: wait; }
+
+.booking button[aria-pressed="true"] {
+  color: white;
+  background: #216653;
+  border-color: #216653;
+}
+
+.booking .error[role="alert"] {
+  margin: 0 0 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+/* Данные гостя после выбора времени */
+.guest-form .chosen {
+  margin: 0;
+  max-width: none;
+  color: #175441;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+/* Подтверждение записи */
+.booking.confirmation .success {
+  margin: 1.5rem 0 2.25rem;
+  line-height: 1.55;
+}

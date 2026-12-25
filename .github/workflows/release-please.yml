@@ -1,0 +1,25 @@
+name: Release please
+
+# Релизы по Conventional Commits: на каждый push в main release-please ведёт один Release PR
+# с CHANGELOG.md и версией, а после его вливания создаёт git-тег и GitHub Release.
+# Тип simple выбран потому, что у проекта нет версонируемого пакета: хранятся только
+# CHANGELOG.md и version.txt.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          release-type: simple

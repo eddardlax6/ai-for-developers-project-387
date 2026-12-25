@@ -1,0 +1,14 @@
+.idea/
+node_modules/
+generated/
+web/src/sdk/
+web/dist/
+test-results/
+playwright-report/
+
+# Локальные секреты и персональные настройки агентов в репозиторий не попадают.
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/worktrees/

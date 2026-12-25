@@ -1,0 +1,19 @@
+# Образу нужны только исходники: Go-код, контракт API и фронтенд. Правило *
+# исключает из контекста сборки всё остальное — .git, .claude, .idea, test-results,
+# playwright-report, .env и другие локальные файлы — образ всегда собирается
+# из чистого состояния.
+*
+!package.json
+!package-lock.json
+!go.mod
+!cmd/
+!internal/
+!api/
+!web/
+
+# Внутри разрешённых каталогов исключаем артефакты, которые образ генерирует сам
+# (generated/ и web/src/sdk/ — на этапе npm run build), и зависимости хоста.
+**/node_modules
+web/dist
+web/src/sdk
+generated

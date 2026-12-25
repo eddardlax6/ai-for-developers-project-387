@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+import {
+  addMinutes,
+  chooseDay,
+  createMeetingType,
+  dayLabel,
+  firstStartTime,
+  lastWeekday,
+  moscowDate,
+  moscowTimestamp,
+  startButton,
+} from "./helpers";
+
+// Время на странице владельца — московское независимо от пояса браузера: сценарий идёт в чужом поясе.
+test.use({ timezoneId: "Pacific/Honolulu" });
+
+/*
+Сквозной сценарий из спецификации: гость открывает каталог, выбирает тип, день и свободное время,
+вводит имя и email, подтверждает запись — затем владелец видит её в общем списке. Один непрерывный
+сценарий без подмены API: тип встречи создаём через настоящий API, остальное — через интерфейс.
+*/
+test("гость записывается через каталог, и владелец видит встречу в списке предстоящих", async ({ page, request }) => {
+  // Название уникально на запуск: карточку в списке владельца ищем по названию.
+  const stamp = Date.now();
+  const id = `flow-${stamp}`;
+  const title = `Стратегическая сессия ${stamp}`;
+  await createMeetingType(request, { id, title, description: "Разберём цели и наметим шаги", durationMinutes: 30 });
+
+  // Каталог: главная → «Записаться» → карточка типа → страница выбора времени.
+  await page.goto("/");
+  await page.getByRole("link", { name: "Записаться" }).click();
+  await expect(page).toHaveURL(/\/meetings$/);
+  const card = page.locator("li").filter({ has: page.locator(`a[href="/booking?type=${id}"]`) });
+  await expect(card).toHaveCount(1);
+  await card.getByRole("link", { name: `Выбрать «${title}»` }).click();
+  await expect(page).toHaveURL(new RegExp(`/booking\\?type=${id}$`));
+  await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
+
+  // День и время: последний будний день окна, первое свободное время — от прошлых запусков могли остаться записи.
+  const weekday = lastWeekday(moscowDate(new Date()));
+  await chooseDay(page, weekday);
+  const start = await firstStartTime(page);
+
+  // До выбора времени формы нет; после выбора гость указывает имя и email.
+  await expect(page.getByRole("button", { name: "Записаться" })).toHaveCount(0);
+  await startButton(page, start).click();
+  await page.getByLabel("Имя").fill("Анна Смирнова");
+  await page.getByLabel("Email").fill("anna@example.com");
+  await page.getByRole("button", { name: "Записаться" }).click();
+
+  // Подтверждение называет гостя, тип, день и время по Москве; подпись дня форматирует платформа в браузере.
+  const confirmation = page.getByRole("status");
+  await expect(confirmation).toContainText("вы записаны");
+  await expect(confirmation).toContainText(title);
+  await expect(confirmation).toContainText(await dayLabel(page, weekday));
+  await expect(confirmation).toContainText(`${start}–${addMinutes(start, 30)} по Москве`);
+  await expect(confirmation).toContainText("Анна Смирнова");
+  await expect(confirmation).not.toContainText("anna@example.com");
+
+  // Владелец открывает свою страницу: список загружается сам, встреча — с типом, временем и контактами гостя.
+  await page.goto("/owner");
+  const list = page.getByRole("region", { name: "Предстоящие встречи" });
+  const item = list.locator("li").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  await expect(item).toHaveCount(1);
+  // Дату сверяем с меткой, которую отдаёт API (атрибут datetime), а подпись — с форматом платформы, не приложения.
+  await expect(item.locator("time").first()).toHaveAttribute("datetime", moscowTimestamp(weekday, start));
+  await expect(item.locator("time").first()).toHaveText(await dayLabel(page, weekday));
+  await expect(item).toContainText(`${start}–${addMinutes(start, 30)}`);
+  await expect(item).toContainText("по Москве");
+  await expect(item).toContainText("Анна Смирнова");
+  await expect(item).toContainText("anna@example.com");
+
+  // Кнопка «Обновить» перезагружает список, не теряя встречу.
+  await list.getByRole("button", { name: "Обновить" }).click();
+  await expect(list.getByRole("button", { name: "Обновить" })).toBeEnabled();
+  await expect(item).toContainText("anna@example.com");
+});
