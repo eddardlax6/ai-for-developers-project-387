@@ -15,14 +15,14 @@
 
 [Задачи](https://github.com/eddardlax6/ai-for-developers-project-387/issues) · [Прогоны и артефакты](https://github.com/eddardlax6/ai-for-developers-project-387/actions) · [Критерии ревью](REVIEW.md)
 
-На раннере с Node 24 устанавливается `@opencode/cli@2.5.1`. Модель — `opencode/deepseek-v4.1-flash`. Скиллы берутся из `.agents/skills/`, настройки трекера и меток — из [docs/agents](docs/agents/issue-tracker.md). Правило `external_directory` ограничивает файловые инструменты, но не команды оболочки.
+На раннере с Node 24 устанавливается `@opencode/cli@2.5.1`. Модель `qwen3:4b-instruct-2507-q4_K_M` работает через Ollama 0.13.5 на том же временном раннере. Сервер слушает только loopback. Вместо ключа облачного провайдера используется локальный API. На каждый новый раннер скачивается около 2,5 ГБ весов модели. Генерация на CPU может занимать несколько минут. Скиллы берутся из `.agents/skills/`, настройки трекера и меток — из [docs/agents](docs/agents/issue-tracker.md). Правило `external_directory` ограничивает файловые инструменты, но не команды оболочки.
 
 | Процесс | Событие | Где смотреть результат |
 | --- | --- | --- |
-| [Триаж](.github/workflows/triage.yml) | Владелец открывает issue | Разбор и вопросы в обсуждении. Готовые тикеты пропускаются |
+| [Триаж](.github/workflows/triage.yml) | Владелец открывает issue или повторяет разбор вручную из main по номеру | Разбор и вопросы в обсуждении. Готовые тикеты пропускаются |
 | [OpenCode](.github/workflows/opencode.yml) | Новый комментарий владельца в issue, PR или строке diff | Ответ и ссылка на прогон в обсуждении. Для реализации создаётся ветка и PR |
 | [Проверка](.github/workflows/check.yml) | Push | Тесты автоматизации, Go, генерация SDK, линтеры, сборка, HTTP и Playwright на обоих стеках |
-| [Ревью](.github/workflows/review.yml) | Открытие, повторное открытие, обновление или готовность PR в main | Отдельный комментарий для актуального SHA. Модель читает материалы из базовой ветки, diff и связанные issues без токена GitHub |
+| [Ревью](.github/workflows/review.yml) | Открытие, повторное открытие, обновление или готовность PR в main | Отдельный комментарий для актуального SHA. Отдельный запрос к локальной модели через Ollama получает критерии из базовой ветки, выдержки из diff и связанных issues без токена и инструментов. Это ограничивает время на CPU и исключает повторные вызовы инструментов |
 | [Браузер](.github/workflows/browser.yml) | PR в main | Артефакт `playwright-<SHA>` на 14 дней. Сверьте SHA.txt с head PR, откройте result.txt, лог и trace.zip |
 | [Аудит](.github/workflows/audit.yml) | Ежедневно в 03:17 UTC или вручную из main | Сводка прогона, артефакт `calendar-audit` и issue «Аудит календаря — последняя проверка» |
 | [Release Please](.github/workflows/release-please.yml) | Push в main | Релизный PR по Conventional Commits. Для создания PR в Actions нужно разрешение на создание и одобрение PR |
@@ -42,7 +42,7 @@
 
 ### Доступ и аудит
 
-В Secrets нужны `OPENCODE_API_KEY` и короткоживущий `AGENT_GITHUB_TOKEN` только для этого репозитория с Contents и Pull requests в режиме Read and write. Токен публикации используется для отправки ветки и открытия PR. Комментарии и задачи идут через `GITHUB_TOKEN`, поэтому созданные скиллами тикеты не запускают новый триаж. PR из fork не получают ключ модели.
+Для публикации веток и PR нужен короткоживущий `AGENT_GITHUB_TOKEN` только для этого репозитория с Contents и Pull requests в режиме Read and write. Токен публикации используется для отправки ветки и открытия PR. Комментарии и задачи идут через `GITHUB_TOKEN`, поэтому созданные скиллами тикеты не запускают новый триаж. Для PR из fork отключены автоматическое ревью модели и команды изменения ветки.
 
 Для ручной проверки откройте [Аудит календаря](https://github.com/eddardlax6/ai-for-developers-project-387/actions/workflows/audit.yml) → Run workflow → main. Проверяется `/api/health` по адресу из переменной `APP_URL`. Ожидается HTTP 200 и JSON `{"status":"ok"}`. При недоступности сервера результат «Нет данных» не подтверждает исправление. В артефакте лежат `report.json` и `conclusion.txt`.
 

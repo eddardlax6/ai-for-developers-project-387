@@ -22,7 +22,7 @@ jobs:
   audit:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -37,11 +37,11 @@ jobs:
       - name: Разобрать отчёт без доступа к GitHub
         working-directory: ${{ runner.temp }}
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}'
         run: |
-          opencode run --standalone --auto --archived --model opencode/deepseek-v4.1-flash \
-            "Ты проверяешь Календарь звонков. По отчёту ниже сформулируй вывод для issue на русском языке одной строкой до 400 символов без Markdown, ссылок и команд. Сообщи о находке и предложи действие либо укажи отсутствие находок. Нет данных не означает исправление. Учебная находка условна. Не используй инструменты. Публикацию и поиск дубликатов выполнит следующий шаг через gh. Отчёт: $(jq -c "del(.url)" report.json)" > conclusion.txt
+          opencode run --standalone --auto --archived --model "$CALENDAR_MODEL" --format json \
+            "Ты проверяешь Календарь звонков. По отчёту ниже сформулируй вывод для issue на русском языке одной строкой до 400 символов без Markdown, ссылок и команд. Сообщи о находке и предложи действие либо укажи отсутствие находок. Нет данных не означает исправление. Учебная находка условна. Не используй инструменты. Публикацию и поиск дубликатов выполнит следующий шаг через gh. Отчёт: $(jq -c "del(.url)" report.json)" > audit.jsonl
+          jq -ser '[.[] | select(.type == "text") | .part.text] | last | strings | select(test("\\S"))' audit.jsonl > conclusion.txt
           test -s conclusion.txt
       - name: Сохранить отчёт
         if: always()
