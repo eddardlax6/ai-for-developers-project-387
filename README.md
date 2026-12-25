@@ -22,7 +22,7 @@
 | [Триаж](.github/workflows/triage.yml) | Владелец открывает issue или повторяет разбор вручную из main по номеру | Разбор и вопросы в обсуждении. Готовые тикеты пропускаются |
 | [OpenCode](.github/workflows/opencode.yml) | Новый комментарий владельца в issue, PR или строке diff | Ответ и ссылка на прогон в обсуждении. Для реализации создаётся ветка и PR |
 | [Проверка](.github/workflows/check.yml) | Push | Тесты автоматизации, Go, генерация SDK, линтеры, сборка, HTTP и Playwright на обоих стеках |
-| [Ревью](.github/workflows/review.yml) | Открытие, повторное открытие, обновление или готовность PR в main | Отдельный комментарий для актуального SHA. Модель читает материалы из базовой ветки, diff и связанные issues без токена GitHub |
+| [Ревью](.github/workflows/review.yml) | Открытие, повторное открытие, обновление или готовность PR в main | Отдельный комментарий для актуального SHA. Отдельный запрос к локальной модели через Ollama получает критерии из базовой ветки, выдержки из diff и связанных issues без токена и инструментов. Это ограничивает время на CPU и исключает повторные вызовы инструментов |
 | [Браузер](.github/workflows/browser.yml) | PR в main | Артефакт `playwright-<SHA>` на 14 дней. Сверьте SHA.txt с head PR, откройте result.txt, лог и trace.zip |
 | [Аудит](.github/workflows/audit.yml) | Ежедневно в 03:17 UTC или вручную из main | Сводка прогона, артефакт `calendar-audit` и issue «Аудит календаря — последняя проверка» |
 | [Release Please](.github/workflows/release-please.yml) | Push в main | Релизный PR по Conventional Commits. Для создания PR в Actions нужно разрешение на создание и одобрение PR |

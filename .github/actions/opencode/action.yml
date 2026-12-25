@@ -1,9 +1,5 @@
 name: OpenCode
 description: Install the pinned CLI and the project skills
-inputs:
-  runtime:
-    description: Start local inference after checking the command budget
-    default: 'true'
 runs:
   using: composite
   steps:
@@ -21,8 +17,7 @@ runs:
           test -s "$HOME/.agents/skills/$skill/SKILL.md"
         done
         test -s docs/agents/issue-tracker.md
-    - if: inputs.runtime == 'true'
-      shell: bash
+    - shell: bash
       run: |
         docker run -d --name calendar-model -p 127.0.0.1:11434:11434 -e OLLAMA_CONTEXT_LENGTH=32768 -e OLLAMA_NUM_PARALLEL=1 ollama/ollama:0.13.5
         curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/version

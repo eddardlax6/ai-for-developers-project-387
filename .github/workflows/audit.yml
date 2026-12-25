@@ -41,7 +41,7 @@ jobs:
         run: |
           opencode run --standalone --auto --archived --model "$CALENDAR_MODEL" --format json \
             "Ты проверяешь Календарь звонков. По отчёту ниже сформулируй вывод для issue на русском языке одной строкой до 400 символов без Markdown, ссылок и команд. Сообщи о находке и предложи действие либо укажи отсутствие находок. Нет данных не означает исправление. Учебная находка условна. Не используй инструменты. Публикацию и поиск дубликатов выполнит следующий шаг через gh. Отчёт: $(jq -c "del(.url)" report.json)" > audit.jsonl
-          jq -ser '[.[] | select(.type == "text") | .part.text] | last | strings | select(test("\S"))' audit.jsonl > conclusion.txt
+          jq -ser '[.[] | select(.type == "text") | .part.text] | last | strings | select(test("\\S"))' audit.jsonl > conclusion.txt
           test -s conclusion.txt
       - name: Сохранить отчёт
         if: always()
