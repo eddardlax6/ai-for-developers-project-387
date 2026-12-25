@@ -75,9 +75,12 @@ test("неизвестный тип встречи объясняет ошибк
 
 test("гость видит понятное сообщение, если выбранное время успели занять", async ({ page, request }) => {
   const id = uniqueId("clash");
+  const title = `Разбор задачи ${id}`;
+  const originalTopic = "План проекта";
+  const conflictingTopic = "Другая встреча";
   await createMeetingType(request, {
     id,
-    title: "Разбор задачи",
+    title,
     description: "Сорок пять минут на одну задачу",
     durationMinutes: 45,
   });
@@ -88,7 +91,13 @@ test("гость видит понятное сообщение, если выб
   await chooseDay(page, weekday);
   const start = await firstStartTime(page);
   const booked = await request.post("/api/bookings", {
-    data: { meetingTypeId: id, startsAt: moscowTimestamp(weekday, start), guestName: "Борис", guestEmail: "boris@example.com" },
+    data: {
+      meetingTypeId: id,
+      startsAt: moscowTimestamp(weekday, start),
+      guestName: "Борис",
+      guestEmail: "boris@example.com",
+      topic: originalTopic,
+    },
   });
   expect(booked.status()).toBe(201);
 
@@ -96,6 +105,7 @@ test("гость видит понятное сообщение, если выб
   await startButton(page, start).click();
   await page.getByLabel("Имя").fill("Анна");
   await page.getByLabel("Email").fill("anna@example.com");
+  await page.getByLabel("Тема встречи").fill(conflictingTopic);
   await page.getByRole("button", { name: "Записаться" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("Это время уже заняли. Выберите другое время.");
@@ -103,6 +113,15 @@ test("гость видит понятное сообщение, если выб
   await expect(startButton(page, start)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Записаться" })).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveCount(0);
+
+  await page.goto("/owner");
+  const list = page.getByRole("region", { name: "Предстоящие встречи" });
+  const item = list.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  await expect(item).toHaveCount(1);
+  await expect(item).toContainText("Борис");
+  await expect(item).toContainText("boris@example.com");
+  await expect(item).toContainText(originalTopic);
+  await expect(item).not.toContainText(conflictingTopic);
 });
 
 test("форма гостя показывает ошибки у полей и не ограничивает длину имени и email", async ({ page, request }) => {
