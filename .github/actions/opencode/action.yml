@@ -1,0 +1,19 @@
+name: OpenCode
+description: Install the pinned CLI and the project skills
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - shell: bash
+      run: |
+        npm install --global @opencode/cli@2.5.1
+        opencode --version
+        mkdir -p ~/.agents/skills
+        cp -R .agents/skills/. ~/.agents/skills/
+        for skill in triage to-spec to-tickets implement-spec; do
+          test -s "$HOME/.agents/skills/$skill/SKILL.md"
+        done
+        test -s docs/agents/issue-tracker.md

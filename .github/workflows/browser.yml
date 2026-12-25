@@ -1,0 +1,50 @@
+name: Проверка версии PR в браузере
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Проверить версию и записать трассировки Playwright
+        id: browser
+        shell: bash
+        run: |
+          git rev-parse HEAD | tee "$RUNNER_TEMP/SHA.txt"
+          test "$(cat "$RUNNER_TEMP/SHA.txt")" = "$HEAD_SHA"
+          docker compose run --rm e2e sh -ec 'npm ci && exec npm run test:e2e -- --trace on' 2>&1 | tee "$RUNNER_TEMP/playwright.log"
+          test -n "$(find test-results -name trace.zip -type f -print -quit)"
+
+      - name: Собрать результат
+        if: always()
+        run: |
+          mkdir -p evidence
+          echo "${{ steps.browser.outcome }}" > evidence/result.txt
+          cp "$RUNNER_TEMP/SHA.txt" "$RUNNER_TEMP/playwright.log" evidence/
+          if [ -d test-results ]; then
+            cp -R test-results evidence/
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-${{ github.event.pull_request.head.sha }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
