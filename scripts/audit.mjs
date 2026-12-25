@@ -55,8 +55,7 @@ export function publish(report, conclusion, command = gh) {
     `[Прогон и отчёт calendar-audit/report.json](${run})`,
   ].join("\n\n");
   if (report.valid === false) {
-    const existing = issues.find(issue => issue.title === title ||
-      (issue.body?.startsWith(marker) && issue.title !== journal));
+    const existing = issues.find(issue => issue.user?.login === "github-actions[bot]" && issue.body?.startsWith(marker));
     const task = existing?.html_url ?? command("issue", "create", "--title", title, "--body",
       body + "\n\nВоспроизвести ответ, сверить обработчик с контрактом и добавить регрессионный тест.");
     body += `\n\nЗадача по находке — ${task}`;
