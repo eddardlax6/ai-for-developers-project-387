@@ -14,7 +14,13 @@ type Field = (typeof FIELDS)[number];
 export type Guest = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
 
-function validate(guest: Guest): FieldErrors {
+function topicDetails(value: string) {
+  const topic = value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+  const remaining = MAX_TOPIC_LENGTH - Array.from(topic).length;
+  return { topic, remaining };
+}
+
+function validate(guest: Guest, remaining: number): FieldErrors {
   const errors: FieldErrors = {};
   if (guest.guestName.trim() === "") {
     errors.guestName = "Имя обязательно";
@@ -25,7 +31,7 @@ function validate(guest: Guest): FieldErrors {
   } else if (!EMAIL_PATTERN.test(email)) {
     errors.guestEmail = "Email должен выглядеть как адрес: текст, «@» и домен с точкой, без пробелов";
   }
-  if (Array.from(guest.topic).length > MAX_TOPIC_LENGTH) {
+  if (remaining < 0) {
     errors.topic = `Тема встречи не должна превышать ${MAX_TOPIC_LENGTH} символов`;
   }
   return errors;
@@ -59,10 +65,11 @@ export function BookingForm({
   const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const { topic, remaining } = topicDetails(guest.topic);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const topic = guest.topic.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
-    const errors = validate({ ...guest, topic });
+    const errors = validate(guest, remaining);
     setFieldErrors(errors);
     setFailed(false);
     if (Object.keys(errors).length > 0) return;
@@ -129,9 +136,22 @@ export function BookingForm({
       <FormField
         id="topic"
         label="Тема встречи"
-        hint={`Необязательно. До ${MAX_TOPIC_LENGTH} символов. Список встреч открыт. Не указывайте конфиденциальные данные.`}
+        hint={
+          <>
+            <span aria-live="polite">
+              {remaining < 0 ? `Превышение лимита: ${-remaining}` : `Осталось символов: ${remaining}`}
+            </span>
+            <br />
+            Необязательно. До {MAX_TOPIC_LENGTH} символов. Список встреч открыт. Не указывайте конфиденциальные данные.
+          </>
+        }
         value={guest.topic}
-        onChange={fieldSetter(guest, onGuestChange, "topic")}
+        onChange={(value) => {
+          onGuestChange({ ...guest, topic: value });
+          if (fieldErrors.topic && topicDetails(value).remaining >= 0) {
+            setFieldErrors({ ...fieldErrors, topic: undefined });
+          }
+        }}
         error={fieldErrors.topic}
       />
       {failed && (
