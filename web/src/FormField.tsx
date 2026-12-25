@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 
 /*
 Поле формы с подписью и сообщением об ошибке — общее для формы владельца и формы гостя.
@@ -11,7 +11,7 @@ type FormFieldProps = {
   value: string;
   onChange: (value: string) => void;
   error?: string;
-  hint?: string;
+  hint?: ReactNode;
   multiline?: boolean;
   maxLength?: number;
   type?: "text" | "number" | "email";
@@ -41,7 +41,7 @@ export function FormField({
     maxLength,
     autoComplete,
     "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+    "aria-describedby": [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
   };
   return (
@@ -58,7 +58,7 @@ export function FormField({
           step={type === "number" ? 1 : undefined}
         />
       )}
-      {hint && !error && (
+      {hint && (
         <p className="hint" id={`${id}-hint`}>
           {hint}
         </p>
