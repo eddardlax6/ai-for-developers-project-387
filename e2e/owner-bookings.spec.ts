@@ -70,8 +70,49 @@ test("гость записывается через каталог, и влад
   await expect(item).toContainText("Анна Смирнова");
   await expect(item).toContainText("anna@example.com");
 
+  await expect(item).not.toContainText("Тема встречи");
   // Кнопка «Обновить» перезагружает список, не теряя встречу.
   await list.getByRole("button", { name: "Обновить" }).click();
   await expect(list.getByRole("button", { name: "Обновить" })).toBeEnabled();
   await expect(item).toContainText("anna@example.com");
+});
+
+test("гость исправляет длинную тему, владелец видит её только у этой встречи после обновления", async ({ page, request }) => {
+  const id = `topic-${Date.now()}`;
+  const title = `Обсуждение ${id}`;
+  await createMeetingType(request, { id, title, description: "Вопросы команды", durationMinutes: 30 });
+  await page.goto(`/booking?type=${id}`);
+  await chooseDay(page, lastWeekday(moscowDate(new Date())));
+  await startButton(page, await firstStartTime(page)).click();
+  await page.getByLabel("Имя").fill("Вера");
+  await page.getByLabel("Email").fill("vera@example.com");
+
+  const topic = page.getByLabel("Тема встречи");
+  await expect(topic).toHaveAccessibleDescription(/необязательно.*200/i);
+  await expect(topic).toHaveAccessibleDescription(/список встреч открыт.*не указывайте конфиденциальные данные/i);
+  const prefix = `<b>План</b> ${id} `;
+  const text = `${prefix}${"💬".repeat(200 - prefix.length)}`;
+  const posts: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST") posts.push(req.url());
+  });
+  const submit = page.getByRole("button", { name: "Записаться" });
+  await topic.fill(`${text}!`);
+  await submit.click();
+  await expect(topic).toHaveAttribute("aria-invalid", "true");
+  await expect(topic).toHaveAccessibleDescription(/200/);
+  expect(posts).toHaveLength(0);
+
+  await topic.fill(`  \u0085${text}  `);
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("вы записаны");
+  await expect(page.getByRole("status")).not.toContainText(text);
+
+  await page.goto("/owner");
+  const list = page.getByRole("region", { name: "Предстоящие встречи" });
+  const item = list.getByRole("listitem").filter({ hasText: title });
+  await expect(item).toContainText("vera@example.com");
+  await list.getByRole("button", { name: "Обновить" }).click();
+  await expect(item).toContainText(text);
+  await expect(list.getByRole("listitem").filter({ hasText: text })).toHaveCount(1);
 });

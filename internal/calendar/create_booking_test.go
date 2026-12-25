@@ -496,3 +496,32 @@ func TestMeetingLongerThanWorkdayHasNoSlotsOrBookings(t *testing.T) {
 		assertSlotUnavailable(t, createBooking(t, handler, bookingJSON(meeting.ID, "2026-01-16T07:00:00Z", "Анна", "anna@example.com")))
 	}
 }
+
+func TestCreateBookingRejectsInvalidTopicWithoutSaving(t *testing.T) {
+	body := strings.TrimSuffix(bookingJSON("consultation", "2026-01-16T07:00:00Z", "Анна", "anna@example.com"), "}")
+	for _, tc := range []struct {
+		name       string
+		value      string
+		wantFields []string
+	}{
+		{"null", "null", nil},
+		{"number", "42", nil},
+		{"duplicate", `"один","topic":"два"`, nil},
+		{"too long", `"` + strings.Repeat("💬", 201) + `"`, []string{"topic"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := catalogWith(t, consultation)
+			response := createBooking(t, handler, body+`,"topic":`+tc.value+"}")
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("unexpected response: %d %s", response.Code, response.Body.String())
+			}
+			err := decodeError(t, response)
+			if err.Code != "INVALID_REQUEST" || !slices.Equal(errorFields(err), tc.wantFields) {
+				t.Fatalf("unexpected error: %+v", err)
+			}
+			if got := decodeOwnerBookings(t, listOwnerBookings(t, handler)); len(got) != 0 {
+				t.Fatalf("unexpected owner bookings: %+v", got)
+			}
+		})
+	}
+}

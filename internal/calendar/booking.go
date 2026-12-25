@@ -7,16 +7,13 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
-/*
-Правила полей записи — из спецификации; форма гостя (web/src/BookingForm.tsx) повторяет их до отправки,
-но сервер проверяет поля независимо от фронтенда. Ограничений длины нет: защиту от чрезмерных
-тел даёт только лимит размера запроса.
-*/
-
-// maxCreateBookingBody ограничивает тело запроса — единственная защита от чрезмерных имени и email.
-const maxCreateBookingBody = 8 << 10
+const (
+	maxCreateBookingBody = 8 << 10
+	maxTopicLength       = 200
+)
 
 // guestEmailPattern — базовая форма почтового адреса: текст, «@», домен с точкой, без пробелов.
 var guestEmailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
@@ -27,23 +24,25 @@ type createBookingRequest struct {
 	StartsAt      *string
 	GuestName     *string
 	GuestEmail    *string
+	Topic         *string
 }
 
 /*
 decodeCreateBookingRequest разбирает тело строго по контракту: не JSON, неизвестное
-или отсутствующее поле дают errBodyOutsideContract.
+или отсутствующее обязательное поле дают errBodyOutsideContract.
 */
 func decodeCreateBookingRequest(w http.ResponseWriter, r *http.Request) (createBookingRequest, error) {
-	var request createBookingRequest
+	request := createBookingRequest{Topic: new(string)}
 	if err := decodeStrict(w, r, maxCreateBookingBody, map[string]any{
 		"meetingTypeId": &request.MeetingTypeID,
 		"startsAt":      &request.StartsAt,
 		"guestName":     &request.GuestName,
 		"guestEmail":    &request.GuestEmail,
+		"topic":         &request.Topic,
 	}); err != nil {
 		return request, err
 	}
-	if request.MeetingTypeID == nil || request.StartsAt == nil || request.GuestName == nil || request.GuestEmail == nil {
+	if request.MeetingTypeID == nil || request.StartsAt == nil || request.GuestName == nil || request.GuestEmail == nil || request.Topic == nil {
 		return request, errBodyOutsideContract
 	}
 	return request, nil
@@ -59,6 +58,7 @@ func (request createBookingRequest) validate() (Booking, []fieldError) {
 		MeetingTypeID: strings.TrimSpace(*request.MeetingTypeID),
 		GuestName:     strings.TrimSpace(*request.GuestName),
 		GuestEmail:    strings.TrimSpace(*request.GuestEmail),
+		Topic:         strings.TrimSpace(*request.Topic),
 	}
 	var fieldErrors []fieldError
 
@@ -78,6 +78,9 @@ func (request createBookingRequest) validate() (Booking, []fieldError) {
 	} else if !guestEmailPattern.MatchString(booking.GuestEmail) {
 		fieldErrors = append(fieldErrors, fieldError{"guestEmail", "Email должен выглядеть как адрес: текст, «@» и домен с точкой, без пробелов"})
 	}
+	if utf8.RuneCountInString(booking.Topic) > maxTopicLength {
+		fieldErrors = append(fieldErrors, fieldError{"topic", fmt.Sprintf("Тема встречи не должна превышать %d символов", maxTopicLength)})
+	}
 
 	return booking, fieldErrors
 }
@@ -96,7 +99,7 @@ func handleCreateBooking(w http.ResponseWriter, r *http.Request, store *Store, n
 	request, err := decodeCreateBookingRequest(w, r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "INVALID_REQUEST",
-			"Тело запроса не соответствует контракту: ожидается JSON с полями meetingTypeId, startsAt, guestName и guestEmail", nil)
+			"Тело запроса не соответствует контракту: ожидается JSON с полями meetingTypeId, startsAt, guestName, guestEmail и необязательной строкой topic", nil)
 		return
 	}
 	booking, fieldErrors := request.validate()

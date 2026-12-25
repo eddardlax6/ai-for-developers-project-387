@@ -4,23 +4,15 @@ import { addMinutes, formatDayLabel, formatMoscowInterval, moscowDate } from "./
 import { ApiError, DefaultService, type BookingConfirmation } from "./sdk";
 import { fieldErrorsOf, fieldSetter, isApiErrorBody } from "./validation";
 
-/*
-Правила полей те же, что сервер проверяет в internal/calendar/booking.go — и те же, что в спецификации:
-имя и email обязательны, у email базовая форма (текст, «@», домен с точкой, без пробелов),
-ограничений длины нет. Форма проверяет правила до отправки, а ошибки сервера показывает
-у тех же полей его же сообщениями.
-*/
-// Базовая форма почтового адреса: текст, «@», домен с точкой, без пробелов.
+const MAX_TOPIC_LENGTH = 200;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-export type Guest = { guestName: string; guestEmail: string };
+const FIELDS = ["guestName", "guestEmail", "topic"] as const;
+export const EMPTY_GUEST: Guest = { guestName: "", guestEmail: "", topic: "" };
 
-const FIELDS = ["guestName", "guestEmail"] as const;
 type Field = (typeof FIELDS)[number];
+export type Guest = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
-
-// EMPTY_GUEST — пустые данные гостя, с которых начинается форма.
-export const EMPTY_GUEST: Guest = { guestName: "", guestEmail: "" };
 
 function validate(guest: Guest): FieldErrors {
   const errors: FieldErrors = {};
@@ -32,6 +24,9 @@ function validate(guest: Guest): FieldErrors {
     errors.guestEmail = "Email обязателен";
   } else if (!EMAIL_PATTERN.test(email)) {
     errors.guestEmail = "Email должен выглядеть как адрес: текст, «@» и домен с точкой, без пробелов";
+  }
+  if (Array.from(guest.topic).length > MAX_TOPIC_LENGTH) {
+    errors.topic = `Тема встречи не должна превышать ${MAX_TOPIC_LENGTH} символов`;
   }
   return errors;
 }
@@ -66,7 +61,8 @@ export function BookingForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const errors = validate(guest);
+    const topic = guest.topic.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+    const errors = validate({ ...guest, topic });
     setFieldErrors(errors);
     setFailed(false);
     if (Object.keys(errors).length > 0) return;
@@ -78,6 +74,7 @@ export function BookingForm({
         startsAt,
         guestName: guest.guestName.trim(),
         guestEmail: guest.guestEmail.trim(),
+        topic: topic || undefined,
       });
       onBooked(confirmation);
     } catch (error) {
@@ -128,6 +125,14 @@ export function BookingForm({
         error={fieldErrors.guestEmail}
         type="email"
         autoComplete="email"
+      />
+      <FormField
+        id="topic"
+        label="Тема встречи"
+        hint={`Необязательно. До ${MAX_TOPIC_LENGTH} символов. Список встреч открыт. Не указывайте конфиденциальные данные.`}
+        value={guest.topic}
+        onChange={fieldSetter(guest, onGuestChange, "topic")}
+        error={fieldErrors.topic}
       />
       {failed && (
         <p className="error" role="alert">

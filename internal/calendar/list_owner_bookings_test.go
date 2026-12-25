@@ -21,6 +21,7 @@ type ownerBookingBody struct {
 	EndsAt           string `json:"endsAt"`
 	GuestName        string `json:"guestName"`
 	GuestEmail       string `json:"guestEmail"`
+	Topic            string `json:"topic"`
 }
 
 // listOwnerBookings запрашивает список предстоящих встреч владельца.
@@ -165,5 +166,29 @@ func TestGuestResponsesDoNotRevealGuestEmailOrOtherBookings(t *testing.T) {
 	got := decodeOwnerBookings(t, listOwnerBookings(t, handler))
 	if len(got) != 2 || got[0].GuestEmail != "anna@example.com" || got[1].GuestEmail != "boris@example.com" {
 		t.Fatalf("owner must see guest emails:\n got %+v", got)
+	}
+}
+
+func TestBookingTopicIsOnlyVisibleToOwner(t *testing.T) {
+	handler := catalogWith(t, consultation)
+	body := strings.TrimSuffix(bookingJSON("consultation", "2026-01-16T07:00:00Z", "Анна", "anna@example.com"), "}")
+	topic := strings.Repeat("💬", 200)
+	confirmed := decodeConfirmation(t, createBooking(t, handler, body+`,"topic":"  `+topic+`  "}`))
+	assertSlotUnavailable(t, createBooking(t, handler, body+`,"topic":"Другая тема"}`))
+	got := decodeOwnerBookings(t, listOwnerBookings(t, handler))
+	if len(got) != 1 || got[0].ID != confirmed.ID || got[0].Topic != topic {
+		t.Fatalf("unexpected owner bookings: %+v", got)
+	}
+}
+
+func TestEmptyTopicIsOmittedFromOwnerBookings(t *testing.T) {
+	for _, value := range []string{"", "   "} {
+		handler := catalogWith(t, consultation)
+		body := strings.TrimSuffix(bookingJSON("consultation", "2026-01-16T07:00:00Z", "Анна", "anna@example.com"), "}")
+		decodeConfirmation(t, createBooking(t, handler, body+`,"topic":"`+value+`"}`))
+		response := listOwnerBookings(t, handler)
+		if strings.Contains(response.Body.String(), `"topic"`) || len(decodeOwnerBookings(t, response)) != 1 {
+			t.Fatalf("unexpected owner bookings: %s", response.Body.String())
+		}
 	}
 }

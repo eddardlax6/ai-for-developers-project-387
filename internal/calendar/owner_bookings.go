@@ -5,10 +5,6 @@ import (
 	"time"
 )
 
-/*
-ownerBooking повторяет модель OwnerBooking контракта: подтверждение записи плюс email гостя.
-Email гостя видит только владелец — в гостевые ответы (bookingConfirmation) он не входит.
-*/
 type ownerBooking struct {
 	ID               string    `json:"id"`
 	MeetingTypeID    string    `json:"meetingTypeId"`
@@ -17,6 +13,7 @@ type ownerBooking struct {
 	EndsAt           time.Time `json:"endsAt"`
 	GuestName        string    `json:"guestName"`
 	GuestEmail       string    `json:"guestEmail"`
+	Topic            string    `json:"topic,omitempty"`
 }
 
 func handleListOwnerBookings(w http.ResponseWriter, _ *http.Request, store *Store, now func() time.Time) {
@@ -31,6 +28,7 @@ func handleListOwnerBookings(w http.ResponseWriter, _ *http.Request, store *Stor
 			EndsAt:           booking.EndsAt,
 			GuestName:        booking.GuestName,
 			GuestEmail:       booking.GuestEmail,
+			Topic:            booking.Topic,
 		})
 	}
 	writeJSON(w, http.StatusOK, body)
